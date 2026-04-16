@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>大腦體操 - 數字推理大偵探 (投影互動版)</title>
+    <style>
+        :root {
+            --primary-color: #4338ca;
+            --primary-hover: #3730a3;
+            --dark-color: #1e1b4b;
+            --bg-color: #eef2ff;
+            --accent-color: #ea580c;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+            background: var(--bg-color);
+            margin: 0; padding: 0;
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            height: 100vh; height: 100dvh;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+
+        button {
+            padding: 16px 28px;
+            border: none; border-radius: 12px;
+            font-size: 1.2rem; font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        button:active { transform: translateY(0); }
+        .btn-primary   { background: var(--primary-color); color: white; }
+        .btn-success   { background: #059669; color: white; }
+        .btn-secondary { background: #64748b; color: white; }
+        .btn-correct   { background: #16a34a; color: white; }
+        .btn-wrong     { background: #dc2626; color: white; }
+
+        .view-container {
+            flex: 1; display: flex; flex-direction: column;
+            width: 100%; height: 100%;
+            transition: opacity 0.3s ease;
+        }
+        .hidden { display: none !important; }
+
+        /* ── Setup ── */
+        #setup-view {
+            display: flex; flex-direction: column;
+            padding: 20px; overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .setup-card {
+            background: white; padding: 40px; border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+            max-width: 800px; width: 100%; text-align: center; margin: auto;
+        }
+        .setup-card h1 { color: var(--dark-color); font-size: 2.5rem; margin: 0 0 10px 0; }
+        .setup-card .subtitle { color: var(--primary-color); font-size: 1.2rem; font-weight: bold; margin-bottom: 30px; }
+
+        .instructions {
+            background: #f8fafc; padding: 20px; border-radius: 16px; font-size: 1.1rem;
+            text-align: left; margin-bottom: 30px; border-left: 6px solid var(--accent-color);
+            line-height: 1.6; color: #475569;
+        }
+
+        .setup-selectors {
+            display: flex; gap: 20px; justify-content: center;
+            flex-wrap: wrap; margin-bottom: 30px;
+        }
+        .setup-selector-group {
+            display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+        }
+        .setup-selector-group label {
+            font-size: 1rem; font-weight: bold; color: #475569; padding-left: 4px;
+        }
+        .setup-selector-group select {
+            padding: 14px 16px; border: 2px solid #cbd5e1; border-radius: 12px;
+            font-size: 1.1rem; font-weight: bold; color: var(--dark-color);
+            background-color: #fff; cursor: pointer; min-width: 200px;
+        }
+        .setup-selector-group select:focus { outline: none; border-color: var(--primary-color); }
+
+        /* ── Game header ── */
+        #game-view { display: flex; flex-direction: column; }
+
+        .game-header {
+            background: white; padding: 12px 24px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); z-index: 10;
+            gap: 16px;
+        }
+        .game-title { font-size: 1.6rem; font-weight: 900; color: var(--dark-color); flex-shrink: 0; }
+        .game-desc { font-size: 1.1rem; color: #64748b; font-weight: bold; }
+
+        /* Timer */
+        .timer-wrap {
+            display: flex; flex-direction: column; align-items: center;
+            min-width: 90px;
+        }
+        .timer-label { font-size: 0.75rem; color: #94a3b8; font-weight: bold; letter-spacing: 0.05em; }
+        .timer-display {
+            font-size: 2.4rem; font-weight: 900; color: #059669;
+            line-height: 1; min-width: 80px; text-align: center;
+            transition: color 0.3s;
+        }
+        .timer-display.warn    { color: #d97706; }
+        .timer-display.danger  { color: #dc2626; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+        .timer-display.blink   { animation: blink 0.5s infinite; }
+
+        /* Scoreboard */
+        .score-wrap {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .score-label { font-size: 0.75rem; color: #94a3b8; font-weight: bold; letter-spacing: 0.05em; }
+        .score-badges { display: flex; gap: 10px; }
+        .score-badge {
+            padding: 5px 14px; border-radius: 20px;
+            font-size: 1.1rem; font-weight: 900;
+        }
+        .score-correct { background: #dcfce7; color: #15803d; }
+        .score-wrong   { background: #fee2e2; color: #dc2626; }
+
+        .header-right {
+            display: flex; align-items: center; gap: 16px;
+        }
+
+        /* ── Game content ── */
+        .game-content {
+            flex: 1; padding: 20px 30px; display: flex; flex-direction: column;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+        }
+        .puzzle-layout {
+            display: flex; width: 100%; min-height: 100%; height: auto;
+            margin: auto; max-width: 1400px; gap: 40px;
+            align-items: stretch; justify-content: center;
+        }
+        .puzzle-layout.center-mode { flex-direction: column; align-items: center; }
+
+        .puzzle-clues-section {
+            flex: 1; display: flex; flex-direction: column; gap: 16px;
+            justify-content: center; overflow-y: auto; padding-right: 15px;
+            max-height: 100%; width: 100%;
+        }
+        .puzzle-clues-section::-webkit-scrollbar { width: 8px; }
+        .puzzle-clues-section::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        .clue-box {
+            background: white; padding: 16px 24px; border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            font-size: 1.5rem; font-weight: bold; color: #1e293b; line-height: 1.5;
+            border-left: 6px solid var(--primary-color); flex-shrink: 0; width: 100%;
+        }
+        .clue-box.mode-large { font-size: 2rem; padding: 24px 30px; border-left-width: 8px; }
+        .clue-box.hidden-clue { opacity: 0.25; border-left-color: #94a3b8; }
+
+        .puzzle-grid-section {
+            flex: 1; display: flex; justify-content: center; align-items: center; width: 100%;
+        }
+        .grid-3x3 {
+            display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr);
+            gap: 15px; background: white; padding: 20px; border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+            aspect-ratio: 1/1; width: 100%; max-width: 600px;
+        }
+        .cell {
+            border-radius: 16px; display: flex; justify-content: center; align-items: center;
+            font-size: 5rem; font-weight: 900;
+            border: 4px solid #cbd5e1; background: #f8fafc; color: transparent;
+            transition: all 0.3s ease;
+        }
+        .cell.has-number { border-color: var(--primary-color); }
+        .cell.empty { border: 4px dashed #94a3b8; background: #ffffff; }
+        .cell.answer-reveal {
+            animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+            background: #fdf2f8 !important; border-color: #fbcfe8 !important; color: #db2777 !important;
+        }
+        @keyframes popIn {
+            0%  { transform: scale(0.8); opacity: 0; }
+            100%{ transform: scale(1);   opacity: 1; }
+        }
+
+        /* ── Controls ── */
+        .game-controls {
+            background: white; padding: 16px 24px;
+            display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+            box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.05); z-index: 10;
+        }
+
+        .hidden-answer-text {
+            font-size: 2rem; color: #94a3b8; font-weight: bold;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; width: 100%; text-align: center;
+            border: 4px dashed #cbd5e1; border-radius: 24px;
+            background: rgba(255,255,255,0.5); line-height: 1.6;
+        }
+
+        /* Difficulty badge */
+        .diff-badge {
+            display: inline-block; padding: 3px 12px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: bold; margin-left: 8px;
+            vertical-align: middle;
+        }
+        .diff-easy   { background: #dcfce7; color: #15803d; }
+        .diff-normal { background: #dbeafe; color: #1d4ed8; }
+        .diff-hard   { background: #fee2e2; color: #dc2626; }
+
+        /* ── Responsive ── */
+        @media screen and (max-width: 900px) {
+            .game-content { padding: 15px; display: block; }
+            .puzzle-layout { flex-direction: column; justify-content: flex-start; margin: 0 auto; gap: 20px; }
+            .puzzle-layout.center-mode { justify-content: center; height: 100%; }
+            .puzzle-clues-section { flex: none; overflow-y: visible; padding-right: 0; }
+            .clue-box { font-size: 1.2rem; padding: 12px 16px; }
+            .clue-box.mode-large { font-size: 1.5rem; padding: 16px 20px; }
+            .grid-3x3 { max-width: 100%; gap: 10px; padding: 12px; border-radius: 16px; }
+            .cell { font-size: 3.5rem; border-radius: 12px; border-width: 3px; }
+            .hidden-answer-text { font-size: 1.5rem; border-radius: 12px; }
+            .setup-card { padding: 20px; }
+            .setup-card h1 { font-size: 1.8rem; }
+            .game-header { padding: 8px 12px; flex-wrap: wrap; gap: 10px; }
+            .game-title { font-size: 1.3rem; }
+            .timer-display { font-size: 1.8rem; }
+            .desktop-only { display: none !important; }
+            .game-controls { padding: 12px; gap: 8px; }
+            button { padding: 10px 16px; font-size: 0.95rem; flex: 1; min-width: 100px; }
+            button.btn-primary { order: -1; min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══════════════ SETUP VIEW ══════════════ -->
+<div id="setup-view" class="view-container">
+    <div class="setup-card">
+        <h1>🔢 數字推理大偵探</h1>
+        <div class="subtitle" style="margin-bottom: 10px;">投影互動出題系統</div>
+        <div style="color: #64748b; font-weight: bold; margin-bottom: 30px; font-size: 1.1rem;">
+            👩‍⚕️ 出題者：鐘彥潔 職能治療師
+        </div>
+
+        <div class="instructions">
+            <b>👨‍🏫 課前準備：</b><br>
+            請給每位學員一張 A4 紙，請他們折成 3x3 九宮格並撕開（或發放 9 張空白小卡）。<br>
+            請學員在卡片上分別寫下 <b>1 到 9</b> 的數字，這將是他們的作答工具。<br><br>
+            <b>🎮 玩法說明：</b><br>
+            老師透過大螢幕出題。學員觀察螢幕上的線索，在自己的桌面上用數字卡排出正確的九宮格位置。老師確認大家都完成後，再點擊「顯示解答」，並記錄答對/答錯人數。
+        </div>
+
+        <div class="setup-selectors">
+            <div class="setup-selector-group">
+                <label>🎮 遊戲模式</label>
+                <select id="modeSelect">
+                    <option value="mode1">👁️ 模式一：空間對應</option>
+                    <option value="mode2">🧮 模式二：數學加總</option>
+                    <option value="mode3">📝 模式三：文字推理</option>
+                </select>
+            </div>
+            <div class="setup-selector-group">
+                <label>🎯 難度選擇</label>
+                <select id="diffSelect">
+                    <option value="easy">簡單（較多提示）</option>
+                    <option value="normal" selected>普通</option>
+                    <option value="hard">困難（較少提示）</option>
+                </select>
+            </div>
+            <div class="setup-selector-group">
+                <label>⏱️ 作答計時</label>
+                <select id="timerSelect">
+                    <option value="0">不計時</option>
+                    <option value="30">30 秒</option>
+                    <option value="60" selected>60 秒</option>
+                    <option value="90">90 秒</option>
+                    <option value="120">120 秒</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="btn-primary" style="font-size: 1.5rem; padding: 20px 40px;" onclick="startGame()">🚀 開始出題</button>
+    </div>
+</div>
+
+<!-- ══════════════ GAME VIEW ══════════════ -->
+<div id="game-view" class="view-container hidden">
+    <div class="game-header">
+        <div class="game-title" id="display-title">模式一：空間對應</div>
+
+        <!-- Timer (hidden when timerDuration=0) -->
+        <div class="timer-wrap" id="timer-wrap">
+            <div class="timer-label">⏱ 剩餘時間</div>
+            <div class="timer-display" id="timer-display">60</div>
+        </div>
+
+        <div class="header-right">
+            <!-- Scoreboard -->
+            <div class="score-wrap">
+                <div class="score-label">📊 積分板</div>
+                <div class="score-badges">
+                    <div class="score-badge score-correct" id="score-correct-display">✓ 0</div>
+                    <div class="score-badge score-wrong"   id="score-wrong-display">✗ 0</div>
+                </div>
+            </div>
+            <div class="desktop-only" style="color:#64748b; font-weight:bold; font-size:0.9rem; padding-left:12px; border-left:2px solid #e2e8f0;">
+                👩‍⚕️ 出題者：鐘彥潔 職能治療師
+            </div>
+            <div class="game-desc" id="display-desc">第 1 題</div>
+        </div>
+    </div>
+
+    <div class="game-content">
+        <div id="puzzle-container" class="puzzle-layout"></div>
+    </div>
+
+    <div class="game-controls">
+        <button class="btn-secondary" onclick="returnToSetup()">🏠 回設定</button>
+        <button class="btn-correct"   id="btn-correct" onclick="addScore('correct')">✅ 答對 +1</button>
+        <button class="btn-wrong"     id="btn-wrong"   onclick="addScore('wrong')">❌ 答錯 +1</button>
+        <button class="btn-success"   id="btn-answer"  onclick="toggleAnswer()">💡 顯示解答</button>
+        <button class="btn-primary"   onclick="nextPuzzle()">⏭️ 下一題</button>
+    </div>
+</div>
+
+<script>
+    /* ── Constants ── */
+    const DECK_NUMBERS = [1,2,3,4,5,6,7,8,9];
+
+    const NUM_CONFIG = {
+        1: { color:'#ef4444', bg:'#fee2e2' },
+        2: { color:'#f97316', bg:'#ffedd5' },
+        3: { color:'#eab308', bg:'#fef08a' },
+        4: { color:'#22c55e', bg:'#dcfce7' },
+        5: { color:'#06b6d4', bg:'#cffafe' },
+        6: { color:'#3b82f6', bg:'#dbeafe' },
+        7: { color:'#8b5cf6', bg:'#ede9fe' },
+        8: { color:'#d946ef', bg:'#fae8ff' },
+        9: { color:'#64748b', bg:'#f1f5f9' }
+    };
+
+    // mode2: how many cells to reveal per difficulty
+    const DIFF_VISIBLE = { easy: 5, normal: 3, hard: 1 };
+
+    /* ── State ── */
+    let currentMode      = 'mode1';
+    let currentDiff      = 'normal';
+    let questionNumber   = 0;
+    let currentPuzzle    = null;
+    let isAnswerShown    = false;
+
+    let scoreCorrect     = 0;
+    let scoreWrong       = 0;
+
+    let timerDuration    = 60;   // seconds (0 = off)
+    let timerLeft        = 0;
+    let timerInterval    = null;
+
+    /* ── Helpers ── */
+    function getFullDeck() { return [...DECK_NUMBERS]; }
+
+    function shuffle(array) {
+        let a = [...array];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    /* ── Timer ── */
+    function startTimer() {
+        stopTimer();
+        if (timerDuration === 0) return;
+        timerLeft = timerDuration;
+        renderTimer();
+        timerInterval = setInterval(() => {
+            timerLeft--;
+            renderTimer();
+            if (timerLeft <= 0) {
+                stopTimer();
+                onTimerEnd();
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function renderTimer() {
+        const el = document.getElementById('timer-display');
+        if (!el) return;
+        el.textContent = timerLeft;
+        el.className = 'timer-display';
+        if (timerLeft <= 5)       el.classList.add('danger', 'blink');
+        else if (timerLeft <= 15) el.classList.add('danger');
+        else if (timerLeft <= 30) el.classList.add('warn');
+    }
+
+    function onTimerEnd() {
+        const el = document.getElementById('timer-display');
+        if (el) { el.textContent = '0'; el.className = 'timer-display danger blink'; }
+        // Auto-show answer when time runs out (mode2/3 only)
+        if (currentPuzzle && currentPuzzle.type !== 'mode1' && !isAnswerShown) {
+            toggleAnswer();
+        }
+    }
+
+    /* ── Score ── */
+    function addScore(type) {
+        if (type === 'correct') scoreCorrect++;
+        else                    scoreWrong++;
+        document.getElementById('score-correct-display').textContent = `✓ ${scoreCorrect}`;
+        document.getElementById('score-wrong-display').textContent   = `✗ ${scoreWrong}`;
+    }
+
+    function resetScore() {
+        scoreCorrect = 0; scoreWrong = 0;
+        document.getElementById('score-correct-display').textContent = '✓ 0';
+        document.getElementById('score-wrong-display').textContent   = '✗ 0';
+    }
+
+    /* ── Puzzle Templates (mode3) ── */
+    const textTemplates = [
+        function() {
+            let evens = shuffle([2,4,6,8]), odds = shuffle([1,3,7,9]);
+            let board = [evens[0],odds[0],evens[1], odds[1],5,odds[2], evens[2],odds[3],evens[3]];
+            let clues = [
+                `🔸 數字 5 坐在正中央的位子。`,
+                `🔸 四個角落的數字剛好都是「偶數」。`,
+                `🔸 左上角的數字是 ${board[0]}，右下角是 ${board[8]}。`,
+                `🔸 剩下的偶數中，${board[2]} 在右上角。`,
+                `🔸 最上面那一排的正中間是 ${board[1]}。`,
+                `🔸 數字 ${board[3]} 在 5 的左邊。`
+            ];
+            return { board, clues, title:'方位與奇偶' };
+        },
+        function() {
+            let board = shuffle(getFullDeck());
+            let clues = [
+                `🔸 數字 ${board[4]} 坐在正中央。`,
+                `🔸 數字 ${board[1]} 在 ${board[4]} 的正上方，${board[7]} 在 ${board[4]} 的正下方。`,
+                `🔸 數字 ${board[3]} 在 ${board[4]} 的正左方，${board[5]} 在 ${board[4]} 的正右方。`,
+                `🔸 九宮格的左上角是 ${board[0]}，右上角是 ${board[2]}。`,
+                `🔸 左下角是 ${board[6]}，右下角是 ${board[8]}。`
+            ];
+            return { board, clues, title:'空間大挑戰' };
+        },
+        function() {
+            let board = shuffle(getFullDeck());
+            let clues = [
+                `🔸 第一橫排的三個數字由左到右分別是：${board[0]}、${board[1]}、${board[2]}。`,
+                `🔸 第二橫排的三個數字由左到右分別是：${board[3]}、${board[4]}、${board[5]}。`,
+                `🔸 剩下的三個數字中，最左下角是 ${board[6]}。`,
+                `🔸 數字 ${board[8]} 放在最右下角。`,
+                `🔸 因此第三排中間那格是 ${board[7]}。`
+            ];
+            return { board, clues, title:'排排站找位子' };
+        },
+        function() {
+            let board = shuffle(getFullDeck());
+            let clues = [
+                `🔸 第一直行(最左側)由上到下分別是：${board[0]}、${board[3]}、${board[6]}。`,
+                `🔸 第二直行(正中間)由上到下分別是：${board[1]}、${board[4]}、${board[7]}。`,
+                `🔸 剩下的數字都在最右邊那一直行。`,
+                `🔸 右上角的數字是 ${board[2]}。`,
+                `🔸 最右下角則是數字 ${board[8]}。`
+            ];
+            return { board, clues, title:'直行找線索' };
+        },
+        function() {
+            let board = shuffle(getFullDeck());
+            let clues = [
+                `🔸 從左上到右下的斜對角線上，依序是 ${board[0]}、${board[4]}、${board[8]}。`,
+                `🔸 另外兩個角落，右上角是 ${board[2]}，左下角是 ${board[6]}。`,
+                `🔸 數字 ${board[1]} 夾在 ${board[0]} 和 ${board[2]} 中間。`,
+                `🔸 數字 ${board[7]} 夾在 ${board[6]} 和 ${board[8]} 中間。`,
+                `🔸 剩下的位子中，左邊是 ${board[3]}，右邊是 ${board[5]}。`
+            ];
+            return { board, clues, title:'對角線密碼' };
+        },
+        function() {
+            let board = shuffle(getFullDeck());
+            let clues = [
+                `🔸 我們沿著九宮格的「外圍」順時針走一圈！`,
+                `🔸 從左上角出發，最上面一排由左到右是 ${board[0]}、${board[1]}、${board[2]}。`,
+                `🔸 接著往下走，最右邊中間是 ${board[5]}，右下角是 ${board[8]}。`,
+                `🔸 再往左走，最下面中間是 ${board[7]}，左下角是 ${board[6]}。`,
+                `🔸 繼續往上走，最左邊中間是 ${board[3]}。`,
+                `🔸 最後，被包圍在正中央的數字是 ${board[4]}。`
+            ];
+            return { board, clues, title:'順時針繞圈' };
+        },
+        function() {
+            let board = shuffle(getFullDeck());
+            let clues = [
+                `🔸 數字 ${board[4]} 住在最中間。`,
+                `🔸 它的樓上鄰居是 ${board[1]}，樓下鄰居是 ${board[7]}。`,
+                `🔸 ${board[1]} 的左邊鄰居是 ${board[0]}，右邊鄰居是 ${board[2]}。`,
+                `🔸 ${board[7]} 的左邊鄰居是 ${board[6]}，右邊鄰居是 ${board[8]}。`,
+                `🔸 最後，${board[3]} 住在 ${board[4]} 的左邊，${board[5]} 住在右邊。`
+            ];
+            return { board, clues, title:'鄰居來報到' };
+        },
+        function() {
+            let board = shuffle(getFullDeck());
+            let clues = [
+                `🔸 左上是 ${board[0]}，右下是 ${board[8]}。`,
+                `🔸 右上和左下分別是 ${board[2]} 和 ${board[6]}。`,
+                `🔸 形成「十字」形狀的五個位置中，正中央是 ${board[4]}。`,
+                `🔸 十字形狀的上方是 ${board[1]}，下方是 ${board[7]}。`,
+                `🔸 十字形狀的左方是 ${board[3]}，右方是 ${board[5]}。`
+            ];
+            return { board, clues, title:'十字與角落' };
+        }
+    ];
+
+    /* ── Puzzle generation ── */
+    function generateSinglePuzzle(mode, diff) {
+        questionNumber++;
+        let puzzle = { id: questionNumber, type: mode, diff };
+
+        if (mode === 'mode1') {
+            puzzle.title = '模式一：空間對應';
+            puzzle.board = shuffle(getFullDeck());
+            puzzle.answer = puzzle.board;
+        }
+        else if (mode === 'mode2') {
+            let ans = shuffle(getFullDeck());
+            let visibleCount = DIFF_VISIBLE[diff] || 3;
+            let visibleIndices = shuffle([0,1,2,3,4,5,6,7,8]).slice(0, visibleCount);
+            let board = ans.map((num, idx) => visibleIndices.includes(idx) ? num : null);
+            puzzle.title = '模式二：數學加總';
+            puzzle.board = board;
+            puzzle.clues = [
+                `🎯 第一橫排 總和為 ${ans[0]+ans[1]+ans[2]}`,
+                `🎯 第二橫排 總和為 ${ans[3]+ans[4]+ans[5]}`,
+                `🎯 第三橫排 總和為 ${ans[6]+ans[7]+ans[8]}`,
+                `🎯 第一直行 總和為 ${ans[0]+ans[3]+ans[6]}`,
+                `🎯 第二直行 總和為 ${ans[1]+ans[4]+ans[7]}`,
+                `🎯 第三直行 總和為 ${ans[2]+ans[5]+ans[8]}`
+            ];
+            puzzle.answer = ans;
+        }
+        else if (mode === 'mode3') {
+            let generator = textTemplates[Math.floor(Math.random() * textTemplates.length)];
+            let pData = generator();
+            // Hard: hide the last clue; Easy: keep all
+            puzzle.hiddenClueCount = diff === 'hard' ? 2 : diff === 'easy' ? 0 : 1;
+            puzzle.title  = '模式三：文字推理 - ' + pData.title;
+            puzzle.clues  = pData.clues;
+            puzzle.answer = pData.board;
+        }
+        return puzzle;
+    }
+
+    /* ── Grid rendering ── */
+    function renderGridHTML(boardArray, isAnswerMode = false) {
+        let html = '<div class="grid-3x3">';
+        boardArray.forEach(num => {
+            if (!num) {
+                html += `<div class="cell empty"></div>`;
+            } else {
+                const c = NUM_CONFIG[num];
+                if (isAnswerMode) {
+                    html += `<div class="cell answer-reveal">${num}</div>`;
+                } else {
+                    html += `<div class="cell has-number" style="background:${c.bg};border-color:${c.color};color:${c.color};">${num}</div>`;
+                }
+            }
+        });
+        html += '</div>';
+        return html;
+    }
+
+    /* ── Difficulty badge ── */
+    function diffBadgeHTML(diff) {
+        const labels = { easy:'簡單', normal:'普通', hard:'困難' };
+        return `<span class="diff-badge diff-${diff}">${labels[diff]}</span>`;
+    }
+
+    /* ── Render puzzle ── */
+    function renderPuzzleToScreen(puzzle) {
+        document.getElementById('display-title').innerHTML = puzzle.title + diffBadgeHTML(puzzle.diff);
+        document.getElementById('display-desc').textContent = `第 ${puzzle.id} 題`;
+
+        const container = document.getElementById('puzzle-container');
+        container.innerHTML = '';
+        container.className = 'puzzle-layout';
+
+        if (puzzle.type === 'mode1') {
+            container.classList.add('center-mode');
+            container.innerHTML = renderGridHTML(puzzle.board, false);
+            document.getElementById('btn-answer').style.display = 'none';
+        }
+        else if (puzzle.type === 'mode2') {
+            let cluesHTML = `<div class="puzzle-clues-section">` +
+                puzzle.clues.map(c => `<div class="clue-box mode-large">${c}</div>`).join('') +
+                `</div>`;
+            let gridHTML = `<div class="puzzle-grid-section" id="grid-wrapper">${renderGridHTML(puzzle.board, false)}</div>`;
+            container.innerHTML = cluesHTML + gridHTML;
+            document.getElementById('btn-answer').style.display = 'inline-flex';
+        }
+        else if (puzzle.type === 'mode3') {
+            let totalClues = puzzle.clues.length;
+            let hidden = puzzle.hiddenClueCount;
+            let cluesHTML = `<div class="puzzle-clues-section">` +
+                puzzle.clues.map((c, i) => {
+                    let isHidden = i >= totalClues - hidden;
+                    return `<div class="clue-box${isHidden ? ' hidden-clue' : ''}">${isHidden ? '❓ 線索已隱藏（困難模式）' : c}</div>`;
+                }).join('') +
+                `</div>`;
+            let gridHTML = `<div class="puzzle-grid-section" id="grid-wrapper">
+                <div class="grid-3x3" style="display:flex;">
+                    <div class="hidden-answer-text">等待學員排好後<br>點擊「顯示解答」</div>
+                </div>
+            </div>`;
+            container.innerHTML = cluesHTML + gridHTML;
+            document.getElementById('btn-answer').style.display = 'inline-flex';
+        }
+
+        isAnswerShown = false;
+        updateAnswerButtonText();
+        startTimer();
+    }
+
+    /* ── Game flow ── */
+    function startGame() {
+        currentMode     = document.getElementById('modeSelect').value;
+        currentDiff     = document.getElementById('diffSelect').value;
+        timerDuration   = parseInt(document.getElementById('timerSelect').value, 10);
+        questionNumber  = 0;
+
+        // Show/hide timer widget
+        document.getElementById('timer-wrap').style.display = timerDuration > 0 ? 'flex' : 'none';
+
+        resetScore();
+        document.getElementById('setup-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+        nextPuzzle();
+    }
+
+    function returnToSetup() {
+        stopTimer();
+        document.getElementById('game-view').classList.add('hidden');
+        document.getElementById('setup-view').classList.remove('hidden');
+    }
+
+    function nextPuzzle() {
+        currentPuzzle = generateSinglePuzzle(currentMode, currentDiff);
+        renderPuzzleToScreen(currentPuzzle);
+    }
+
+    function toggleAnswer() {
+        if (!currentPuzzle || currentPuzzle.type === 'mode1') return;
+        isAnswerShown = !isAnswerShown;
+
+        if (isAnswerShown) {
+            stopTimer(); // stop timer when answer revealed
+            document.getElementById('grid-wrapper').innerHTML = renderGridHTML(currentPuzzle.answer, true);
+        } else {
+            if (currentPuzzle.type === 'mode2') {
+                document.getElementById('grid-wrapper').innerHTML = renderGridHTML(currentPuzzle.board, false);
+            } else {
+                document.getElementById('grid-wrapper').innerHTML = `
+                    <div class="grid-3x3" style="display:flex;">
+                        <div class="hidden-answer-text">等待學員排好後<br>點擊「顯示解答」</div>
+                    </div>`;
+            }
+        }
+        updateAnswerButtonText();
+    }
+
+    function updateAnswerButtonText() {
+        const btn = document.getElementById('btn-answer');
+        if (isAnswerShown) {
+            btn.innerHTML = '🙈 隱藏解答';
+            btn.style.backgroundColor = '#ea580c';
+        } else {
+            btn.innerHTML = '💡 顯示解答';
+            btn.style.backgroundColor = '#059669';
+        }
+    }
+</script>
+</body>
+</html>
